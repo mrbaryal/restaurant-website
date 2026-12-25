@@ -1,0 +1,10 @@
+require('dotenv').config();
+const express=require('express'),mongoose=require('mongoose'),cors=require('cors');
+const app=express();
+app.use(cors());app.use(express.json());
+app.get('/',(req,res)=>res.json({name:'Alam & Al-Safdar Hotel & Restaurant API',status:'running'}));
+app.use('/api/menu',require('./routes/menu'));
+app.use('/api/orders',require('./routes/orders'));
+app.use('/api/auth',require('./routes/auth'));
+mongoose.connect(process.env.MONGO_URI).then(()=>console.log('MongoDB connected')).catch(e=>console.error(e.message));
+app.listen(process.env.PORT||5000,()=>console.log('API on port',process.env.PORT||5000));
