@@ -1,5 +1,46 @@
-import {Link} from 'react-router-dom';import {useCart} from '../context/CartContext.jsx';
-export default function Navbar(){const {items}=useCart();const n=items.reduce((s,i)=>s+i.quantity,0);
- return <nav className="bg-stone-900 text-white px-6 py-4 flex justify-between sticky top-0 z-10">
-  <Link to="/" className="font-bold text-lg">Alam <span className="text-gold">&</span> Al-Safdar</Link>
-  <div className="flex gap-5"><Link to="/">Home</Link><Link to="/menu">Menu</Link><Link to="/cart">Cart ({n})</Link><Link to="/admin">Admin</Link></div></nav>;}
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useCart } from '../context/CartContext.jsx';
+
+export default function Navbar() {
+  const { items } = useCart();
+  const n = items.reduce((s, i) => s + i.quantity, 0);
+  const [open, setOpen] = useState(false);
+  const links = [
+    { to: '/', label: 'Home' },
+    { to: '/menu', label: 'Menu' },
+    { to: '/cart', label: `Cart (${n})` },
+  ];
+  return (
+    <nav className="bg-stone-900 text-white px-6 py-4 sticky top-0 z-10">
+      <div className="flex justify-between items-center">
+        <Link to="/" className="font-bold text-lg" onClick={() => setOpen(false)}>
+          Alam <span className="text-gold">&amp;</span> Al-Safdar
+        </Link>
+        <div className="hidden md:flex gap-5">
+          {links.map((l) => (
+            <Link key={l.to} to={l.to}>{l.label}</Link>
+          ))}
+        </div>
+        <button
+          type="button"
+          aria-label="Toggle menu"
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+          className="md:hidden flex flex-col justify-center gap-1.5 p-2"
+        >
+          <span className="block w-6 h-0.5 bg-white"></span>
+          <span className="block w-6 h-0.5 bg-white"></span>
+          <span className="block w-6 h-0.5 bg-white"></span>
+        </button>
+      </div>
+      {open && (
+        <div className="md:hidden flex flex-col gap-3 pt-4">
+          {links.map((l) => (
+            <Link key={l.to} to={l.to} onClick={() => setOpen(false)}>{l.label}</Link>
+          ))}
+        </div>
+      )}
+    </nav>
+  );
+}
