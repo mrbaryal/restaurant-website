@@ -30,6 +30,34 @@ cd frontend && npm install && npm run dev
 Frontend: http://localhost:5173 · API: http://localhost:5000
 Default admin (change in .env): admin@alamalsafdar.com / admin123
 
+## Dynamic deployment (Render + MongoDB Atlas)
+GitHub Pages is static hosting only — it cannot run the backend or connect to
+a database. For the fully dynamic system (real shared menu/orders/admin):
+
+1. **Database — MongoDB Atlas:** create a free (M0) cluster, add a database
+   user, allow network access for the backend host, and copy the
+   `mongodb+srv://...` connection string. Never commit it to GitHub.
+2. **Backend — Render:** New -> Web Service -> connect this repo.
+   - Root Directory: `backend`
+   - Build Command: `npm install`
+   - Start Command: `npm start`
+   - Environment variables (set in Render, never in code):
+     `MONGO_URI` (Atlas connection string), `JWT_SECRET` (long random value),
+     `ADMIN_EMAIL` and `ADMIN_PASSWORD` (your real admin login).
+     Render provides `PORT` automatically.
+   - On first connect to an empty database the server auto-seeds the 10
+     starter menu items and creates the admin account from
+     `ADMIN_EMAIL`/`ADMIN_PASSWORD`. If those are not set it falls back to
+     the public demo defaults above — **change them in production**.
+   - Check `https://<your-service>.onrender.com/` and `/api/health`.
+     Note: Render free services sleep when idle, so the first request after
+     a break can be slow.
+3. **Frontend:** build with `VITE_API_URL` pointing at the backend API, e.g.
+   `VITE_API_URL=https://<your-service>.onrender.com/api`. Without it the
+   frontend calls same-origin `/api` (local dev proxy) and falls back to
+   demo mode when no API answers. For GitHub Pages, set `VITE_API_URL` in
+   the workflow build env; for Vercel, set it in project env vars.
+
 ## Deployment notes
 - GitHub Pages: `.github/workflows/deploy-pages.yml` builds `frontend/` with
   `VITE_BASE=/restaurant-website/` and copies `index.html` to `404.html` so SPA
