@@ -1,30 +1,33 @@
 import { useEffect, useState } from 'react';
 import api from '../api.js';
-import {
-  DEMO_ADMIN, DEMO_TOKEN, getDemoMenu, saveDemoMenu, getDemoOrders, saveDemoOrders,
-} from '../demo.js';
 
 const STATUSES = ['Pending', 'Preparing', 'On the way', 'Delivered', 'Cancelled'];
 const CATEGORIES = ['Burger', 'Pizza', 'Drinks', 'Desi', 'BBQ', 'Dessert'];
 
+// Only a real JWT (three dot-separated parts) counts as a login. This
+// also clears any old local demo token from before demo admin was removed.
+function storedToken() {
+  const t = localStorage.getItem('token');
+  if (t && t.split('.').length === 3) return t;
+  if (t) localStorage.removeItem('token');
+  return null;
+}
+
 export default function Admin() {
-  const [token, setToken] = useState(localStorage.getItem('token'));
+  const [token, setToken] = useState(storedToken);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [orders, setOrders] = useState([]);
   const [menu, setMenu] = useState([]);
   const [form, setForm] = useState({ name: '', description: '', price: '', category: 'Burger' });
   const [err, setErr] = useState('');
-  const demo = token === DEMO_TOKEN;
+  const [pw, setPw] = useState({ current: '', next: '', confirm: '' });
+  const [pwMsg, setPwMsg] = useState('');
+  const [pwErr, setPwErr] = useState('');
 
   const load = () => {
-    if (demo) {
-      setOrders(getDemoOrders());
-      setMenu(getDemoMenu());
-    } else {
-      api.get('/orders').then(r => setOrders(r.data)).catch(() => setErr('Could not load orders from backend.'));
-      api.get('/menu').then(r => setMenu(r.data)).catch(() => {});
-    }
+    api.get('/orders').then(r => setOrders(r.data)).catch(() => setErr('Could not load orders from backend.'));
+    api.get('/menu').then(r => setMenu(r.data)).catch(() => {});
   };
 
   useEffect(() => { if (token) load(); }, [token]);
@@ -36,51 +39,55 @@ export default function Admin() {
       const r = await api.post('/auth/login', { email, password });
       localStorage.setItem('token', r.data.token);
       setToken(r.data.token);
-    } catch {
-      // Backend unreachable (static demo): allow local demo mode only with
-      // the public seeded demo credentials from the README. This gives no
-      // access to any real server data.
-      if (email.trim().toLowerCase() === DEMO_ADMIN.email && password === DEMO_ADMIN.password) {
-        localStorage.setItem('token', DEMO_TOKEN);
-        setToken(DEMO_TOKEN);
-      } else {
-        setErr('Invalid login');
-      }
+    } catch (ex) {
+      setErr(ex.response?.data?.message ||
+        'Backend is not reachable yet. Please wait a few seconds and try again.');
+    }
+  };
+
+  const changePassword = async e => {
+    e.preventDefault();
+    setPwMsg('');
+    setPwErr('');
+    if (pw.next.length < 8) {
+      setPwErr('New password must be at least 8 characters.');
+      return;
+    }
+    if (pw.next !== pw.confirm) {
+      setPwErr('New password and confirm password do not match.');
+      return;
+    }
+    try {
+      const r = await api.patch('/auth/change-password', {
+        currentPassword: pw.current,
+        newPassword: pw.next,
+      });
+      setPwMsg(r.data.message || 'Password changed successfully.');
+      setPw({ current: '', next: '', confirm: '' });
+    } catch (ex) {
+      setPwErr(ex.response?.data?.message || 'Could not change password. Please try again.');
     }
   };
 
   const changeStatus = (order, status) => {
-    if (demo) {
-      const updated = orders.map(o => (o._id === order._id ? { ...o, status } : o));
-      saveDemoOrders(updated);
-      setOrders(updated);
-    } else {
-      api.patch('/orders/' + order._id + '/status', { status }).then(load);
-    }
+    api.patch('/orders/' + order._id + '/status', { status }).then(load)
+      .catch(() => setErr('Could not update order status.'));
   };
 
   const addItem = async e => {
     e.preventDefault();
-    const item = { ...form, price: +form.price };
-    if (demo) {
-      const updated = [...menu, { ...item, _id: 'demo-' + Date.now(), rating: 4.5 }];
-      saveDemoMenu(updated);
-      setMenu(updated);
-    } else {
-      await api.post('/menu', item);
+    try {
+      await api.post('/menu', { ...form, price: +form.price });
+      setForm({ name: '', description: '', price: '', category: 'Burger' });
       load();
+    } catch {
+      setErr('Could not add menu item.');
     }
-    setForm({ name: '', description: '', price: '', category: 'Burger' });
   };
 
   const deleteItem = item => {
-    if (demo) {
-      const updated = menu.filter(i => i._id !== item._id);
-      saveDemoMenu(updated);
-      setMenu(updated);
-    } else {
-      api.delete('/menu/' + item._id).then(load);
-    }
+    api.delete('/menu/' + item._id).then(load)
+      .catch(() => setErr('Could not delete menu item.'));
   };
 
   if (!token) {
@@ -93,10 +100,6 @@ export default function Admin() {
           <button className="bg-brand text-white py-3 rounded font-bold">Login</button>
           {err && <p className="text-red-600">{err}</p>}
         </form>
-        <p className="mt-4 bg-amber-100 p-3 rounded text-sm">
-          Static demo (no backend): use the public demo login from the README —
-          {DEMO_ADMIN.email} / {DEMO_ADMIN.password}. Demo changes stay in your browser only.
-        </p>
       </main>
     );
   }
@@ -107,7 +110,6 @@ export default function Admin() {
         <h1 className="text-4xl font-bold">Admin Panel</h1>
         <button onClick={() => { localStorage.removeItem('token'); setToken(null); }} className="border px-4 rounded">Logout</button>
       </div>
-      {demo && <p className="mt-4 bg-amber-100 p-3 rounded">Demo mode: backend API is not connected here. Orders and menu changes are stored only in your browser.</p>}
       {err && <p className="mt-4 text-red-600">{err}</p>}
 
       <h2 className="text-2xl font-bold mt-8">Orders</h2>
@@ -140,6 +142,19 @@ export default function Admin() {
           <button onClick={() => deleteItem(i)} className="text-red-600">Delete</button>
         </div>
       ))}
+
+      <h2 className="text-2xl font-bold mt-10">Change Admin Password</h2>
+      <form onSubmit={changePassword} className="grid gap-3 mt-4 max-w-md">
+        <input required type="password" placeholder="Current password" value={pw.current}
+          onChange={e => setPw({ ...pw, current: e.target.value })} className="border rounded px-4 py-2" />
+        <input required type="password" placeholder="New password (at least 8 characters)" value={pw.next}
+          onChange={e => setPw({ ...pw, next: e.target.value })} className="border rounded px-4 py-2" />
+        <input required type="password" placeholder="Confirm new password" value={pw.confirm}
+          onChange={e => setPw({ ...pw, confirm: e.target.value })} className="border rounded px-4 py-2" />
+        <button className="bg-brand text-white py-3 rounded font-bold">Change Password</button>
+        {pwMsg && <p className="bg-green-100 p-3 rounded">{pwMsg}</p>}
+        {pwErr && <p className="text-red-600">{pwErr}</p>}
+      </form>
     </main>
   );
 }

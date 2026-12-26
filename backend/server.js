@@ -41,15 +41,20 @@ async function seedIfEmpty() {
     console.log(`Seeded ${starterItems.length} starter menu items`);
   }
   if ((await Admin.countDocuments()) === 0) {
-    // Fallbacks are the public demo defaults; set ADMIN_EMAIL/ADMIN_PASSWORD
-    // in production (e.g. Render environment variables) to override them.
-    const email = process.env.ADMIN_EMAIL || 'admin@alamalsafdar.com';
-    const password = process.env.ADMIN_PASSWORD || 'admin123';
-    if (!process.env.ADMIN_EMAIL || !process.env.ADMIN_PASSWORD) {
-      console.warn('WARNING: ADMIN_EMAIL/ADMIN_PASSWORD not set; using demo admin defaults. Change them in production.');
+    // No default admin password: the initial admin is created only when
+    // ADMIN_EMAIL and ADMIN_PASSWORD are set in the environment (e.g.
+    // Render environment variables). Existing admins are never touched;
+    // change the password from the Admin panel after first login.
+    const { ADMIN_EMAIL, ADMIN_PASSWORD } = process.env;
+    if (!ADMIN_EMAIL || !ADMIN_PASSWORD) {
+      console.warn('WARNING: ADMIN_EMAIL/ADMIN_PASSWORD not set; no admin account created.');
+    } else {
+      await Admin.create({
+        email: ADMIN_EMAIL,
+        password: await bcrypt.hash(ADMIN_PASSWORD, 10),
+      });
+      console.log('Created initial admin account');
     }
-    await Admin.create({ email, password: await bcrypt.hash(password, 10) });
-    console.log('Created initial admin account');
   }
 }
 

@@ -7,12 +7,14 @@ import { getDemoMenu } from '../demo.js';
 export default function Home() {
   const [best, setBest] = useState([]);
   const [demo, setDemo] = useState(false);
+  const [loading, setLoading] = useState(true);
   const { add } = useCart();
 
   useEffect(() => {
     api.get('/menu')
       .then(r => setBest(r.data.slice(0, 3)))
-      .catch(() => { setDemo(true); setBest(getDemoMenu().slice(0, 3)); });
+      .catch(() => { setDemo(true); setBest(getDemoMenu().slice(0, 3)); })
+      .finally(() => setLoading(false));
   }, []);
 
   return (
@@ -24,6 +26,7 @@ export default function Home() {
       </section>
       <section className="max-w-6xl mx-auto p-8">
         <h2 className="text-3xl font-bold mb-6">Best Dishes</h2>
+        {loading && <p className="mb-4 bg-amber-100 p-3 rounded">Loading menu...</p>}
         {demo && <p className="mb-4 bg-amber-100 p-3 rounded">Demo mode: backend API is not connected here, showing demo menu data. Orders are saved only in your browser.</p>}
         <div className="grid md:grid-cols-3 gap-6">
           {best.map(i => (

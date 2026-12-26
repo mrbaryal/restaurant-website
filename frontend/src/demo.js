@@ -1,11 +1,13 @@
-// Demo-mode fallback data.
+// Demo-mode fallback data for menu/cart only.
 //
 // The full system runs on the Express + MongoDB backend in /backend.
-// When that API is not reachable (for example the static GitHub Pages
-// demo), the frontend falls back to this local demo data so the menu,
-// cart, checkout and admin panel can still be tried in the browser.
-// Demo orders/menu changes are stored only in this browser's
-// localStorage — nothing is sent to a real restaurant or server.
+// If that API is not reachable, the frontend falls back to this local
+// demo menu so browsing and cart can still be tried in the browser.
+// Demo orders are stored only in this browser's localStorage — nothing
+// is sent to a real restaurant or server.
+//
+// There is intentionally NO demo admin login: the Admin panel always
+// requires real JWT auth against the backend.
 
 // Same 10 items as backend/seed.js
 export const DEMO_MENU = [
@@ -23,12 +25,6 @@ export const DEMO_MENU = [
   _id: 'demo-' + (i + 1), name, description, price, category, rating,
 }));
 
-// Public seeded demo credentials (already in README). Demo mode only —
-// the real admin login is JWT auth against the backend.
-export const DEMO_ADMIN = { email: 'admin@alamalsafdar.com', password: 'admin123' };
-export const DEMO_TOKEN = 'demo-mode';
-
-const MENU_KEY = 'demoMenu';
 const ORDERS_KEY = 'demoOrders';
 
 function read(key) {
@@ -36,32 +32,7 @@ function read(key) {
 }
 
 export function getDemoMenu() {
-  const saved = read(MENU_KEY);
-  return Array.isArray(saved) && saved.length ? saved : DEMO_MENU;
-}
-
-export function saveDemoMenu(menu) {
-  localStorage.setItem(MENU_KEY, JSON.stringify(menu));
-}
-
-const SAMPLE_ORDER = {
-  _id: 'demo-order-sample',
-  customer: { name: 'Demo Customer', phone: '0300-0000000', address: 'Demo address, Mardan' },
-  items: [
-    { name: 'Zinger Burger', quantity: 2, price: 450 },
-    { name: 'Mint Margarita', quantity: 2, price: 200 },
-  ],
-  total: 1300,
-  status: 'Pending',
-};
-
-export function getDemoOrders() {
-  const saved = read(ORDERS_KEY);
-  return Array.isArray(saved) ? saved : [SAMPLE_ORDER];
-}
-
-export function saveDemoOrders(orders) {
-  localStorage.setItem(ORDERS_KEY, JSON.stringify(orders));
+  return DEMO_MENU;
 }
 
 export function addDemoOrder(customer, cartItems, total) {
@@ -72,7 +43,9 @@ export function addDemoOrder(customer, cartItems, total) {
     total,
     status: 'Pending',
   };
-  saveDemoOrders([order, ...getDemoOrders()]);
+  const saved = read(ORDERS_KEY);
+  const orders = Array.isArray(saved) ? saved : [];
+  localStorage.setItem(ORDERS_KEY, JSON.stringify([order, ...orders]));
   return order;
 }
 

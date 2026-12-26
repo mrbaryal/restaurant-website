@@ -13,7 +13,7 @@ export default function Cart() {
     // Demo menu items have no backend record, so order locally in demo mode.
     if (items.some(i => String(i._id).startsWith('demo-'))) {
       const order = addDemoOrder(form, items, total);
-      setMsg('Demo mode: order saved in your browser only (no backend connected). Total Rs ' + order.total + ' · Status: ' + order.status + '. View it in Admin with the demo login.');
+      setMsg('Demo mode: order saved in your browser only (no backend connected). Total Rs ' + order.total + ' · Status: ' + order.status + '.');
       clear();
       return;
     }
@@ -32,7 +32,7 @@ export default function Cart() {
       } else {
         // No backend reachable (static demo): save locally, clearly labelled.
         const order = addDemoOrder(form, items, total);
-        setMsg('Demo mode: order saved in your browser only (no backend connected). Total Rs ' + order.total + ' · Status: ' + order.status + '. View it in Admin with the demo login.');
+        setMsg('Demo mode: order saved in your browser only (no backend connected). Total Rs ' + order.total + ' · Status: ' + order.status + '.');
         clear();
       }
     }

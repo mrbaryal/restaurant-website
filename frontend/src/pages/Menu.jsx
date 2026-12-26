@@ -10,17 +10,21 @@ export default function Menu() {
   const [cat, setCat] = useState('All');
   const [search, setSearch] = useState('');
   const [demo, setDemo] = useState(false);
+  const [loading, setLoading] = useState(true);
   const { add } = useCart();
 
   useEffect(() => {
+    setLoading(true);
     api.get('/menu', { params: { category: cat === 'All' ? undefined : cat, search: search || undefined } })
       .then(r => { setDemo(false); setItems(r.data); })
-      .catch(() => { setDemo(true); setItems(filterDemoMenu(cat, search)); });
+      .catch(() => { setDemo(true); setItems(filterDemoMenu(cat, search)); })
+      .finally(() => setLoading(false));
   }, [cat, search]);
 
   return (
     <main className="max-w-6xl mx-auto p-8">
       <h1 className="text-4xl font-bold">Menu</h1>
+      {loading && <p className="mt-4 bg-amber-100 p-3 rounded">Loading menu...</p>}
       {demo && <p className="mt-4 bg-amber-100 p-3 rounded">Demo mode: showing demo menu data (backend API not connected here).</p>}
       <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search dishes..." className="border rounded px-4 py-2 mt-6 w-full" />
       <div className="flex gap-2 mt-4 flex-wrap">
@@ -39,7 +43,7 @@ export default function Menu() {
           </div>
         ))}
       </div>
-      {!items.length && <p className="mt-8">No dishes found for this category/search.</p>}
+      {!loading && !items.length && <p className="mt-8">No dishes found for this category/search.</p>}
     </main>
   );
 }
