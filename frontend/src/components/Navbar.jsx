@@ -9,7 +9,7 @@ export default function Navbar() {
   const links = [
     { to: '/', label: 'Home' },
     { to: '/menu', label: 'Menu' },
-    { to: '/cart', label: `Cart (${n})` },
+    { to: '/cart', label: <>Cart (<span key={n} className={n ? 'cart-bounce' : ''}>{n}</span>)</> },
   ];
   return (
     <nav className="bg-stone-900 text-white px-6 py-4 sticky top-0 z-10">
@@ -19,7 +19,7 @@ export default function Navbar() {
         </Link>
         <div className="hidden md:flex gap-5">
           {links.map((l) => (
-            <Link key={l.to} to={l.to}>{l.label}</Link>
+            <Link key={l.to} to={l.to} className="nav-link">{l.label}</Link>
           ))}
         </div>
         <button
@@ -37,7 +37,7 @@ export default function Navbar() {
       {open && (
         <div className="md:hidden flex flex-col gap-3 pt-4">
           {links.map((l) => (
-            <Link key={l.to} to={l.to} onClick={() => setOpen(false)}>{l.label}</Link>
+            <Link key={l.to} to={l.to} onClick={() => setOpen(false)} className="nav-link">{l.label}</Link>
           ))}
         </div>
       )}
