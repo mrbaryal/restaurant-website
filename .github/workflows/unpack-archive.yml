@@ -1,0 +1,30 @@
+name: Unpack project archive
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack archive into repository root
+        run: |
+          set -eux
+          unzip -o restaurant-website-pages.zip
+          test -d restaurant-website
+          cp -a restaurant-website/. ./
+          rm -rf restaurant-website restaurant-website-pages.zip .github/workflows/unpack-archive.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -f
+          git status --short
+          git commit -m "Deploy restaurant website to GitHub Pages"
+          git push
+      - name: Trigger Pages deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sleep 5
+          gh workflow run deploy-pages.yml --ref main || true
