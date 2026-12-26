@@ -3,7 +3,6 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
-  actions: write
 jobs:
   unpack:
     runs-on: ubuntu-latest
@@ -15,16 +14,14 @@ jobs:
           unzip -o restaurant-website-pages.zip
           test -d restaurant-website
           cp -a restaurant-website/. ./
-          rm -rf restaurant-website restaurant-website-pages.zip .github/workflows/unpack-archive.yml
+          rm -rf restaurant-website restaurant-website-pages.zip
+          echo "===DEPLOY_PAGES_YML_START==="
+          cat .github/workflows/deploy-pages.yml
+          echo "===DEPLOY_PAGES_YML_END==="
+          rm .github/workflows/deploy-pages.yml
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A -f
           git status --short
           git commit -m "Deploy restaurant website to GitHub Pages"
           git push
-      - name: Trigger Pages deployment
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          sleep 5
-          gh workflow run deploy-pages.yml --ref main || true
