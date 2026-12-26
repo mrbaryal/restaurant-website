@@ -31,6 +31,7 @@ jobs:
         working-directory: frontend
         env:
           VITE_BASE: /restaurant-website/
+          VITE_API_URL: https://alam-alsafdar-api.onrender.com/api
         run: npm run build
       - name: SPA fallback for routes like /admin
         run: cp frontend/dist/index.html frontend/dist/404.html
